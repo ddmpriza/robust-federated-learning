@@ -12,6 +12,8 @@ data/
 # Results
 *.csv
 *.png
-seed_*.txt
+seeds_*.txt
 small_*.txt
 sweep_*.txt
+gm_weighted_log.txt
+by_size_log.txt
