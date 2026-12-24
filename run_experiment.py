@@ -39,14 +39,14 @@ CONFIG = dict(
     num_byzantine=2,                # epsilon = 2/10 = 0.2
     attack_scale=5.0,               # sign_flip sends  -scale * gradient
     huber_c=1.0,                    # Huber threshold T = huber_c * median distance (see robust_threshold)
-    byzantine_clients=[3, 8]        # e.g. [3, 8] (numbered from 1); None = random choice from the seed
+    byzantine_clients=None         # e.g. [3, 8] (numbered from 1) - None = random choice from the seed - defines which of the clients are Byzantine
     )
 
 
-METHODS = ["geometric_median", "geometric_median_weighted", "huber"]        # ["mean", "huber", "geometric_median", "geometric_median_weighted"]
+METHODS = ["mean", "huber", "geometric_median", "geometric_median_weighted"]
 
-SCENARIOS = [ "sign_flip"]  # "gaussian" is also available 
-                            #  sign_flip: Byzantine clients send -scale * gradient
+SCENARIOS = ["none", "sign_flip"]   # "gaussian" is also available 
+                                    #  sign_flip: Byzantine clients send -scale * gradient
 
 
 def apply_attack(gradients, byzantine_ids, attack, scale):
@@ -86,6 +86,12 @@ def aggregate(method, gradients, client_sizes, cfg):
         return huber_aggregation_paper(gradients, thresholds=threshold), threshold
     if method == "geometric_median_weighted":
         return huber_aggregation(gradients, client_sizes, thresholds=1e-6), None
+    if method == "coordinate_median":
+        return gradients.median(dim=0).values, None
+    if method == "trimmed_mean":
+        k = cfg["num_byzantine"]                      # πόσα κόβουμε από κάθε άκρο
+        sorted_gradients = gradients.sort(dim=0).values
+        return sorted_gradients[k:len(gradients) - k].mean(dim=0), None
     raise ValueError(f"Unknown aggregation method: {method}")
 
 

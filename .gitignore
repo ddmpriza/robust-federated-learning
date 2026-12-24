@@ -17,3 +17,4 @@ small_*.txt
 sweep_*.txt
 gm_weighted_log.txt
 by_size_log.txt
+all_log.txt
