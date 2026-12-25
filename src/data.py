@@ -3,6 +3,22 @@ import torch
 from torch.utils.data import Subset, TensorDataset, random_split
 from torchvision import datasets, transforms
 
+DATASETS = {
+    "mnist": datasets.MNIST,
+    "fashion_mnist": datasets.FashionMNIST,
+}
+
+def load_dataset(name, data_dir="./data"):
+    if name not in DATASETS:
+        raise ValueError(f"Unknown dataset: {name}")
+
+    dataset_class = DATASETS[name]
+    transform = transforms.ToTensor()
+    train_dataset = dataset_class(root=data_dir, train=True, download=True, transform=transform)
+    test_dataset = dataset_class(root=data_dir, train=False, download=True, transform=transform)
+
+    return train_dataset, test_dataset
+
 # Load the MNIST training and test datasets
 def load_mnist(data_dir="./data"):
     transform = transforms.ToTensor()

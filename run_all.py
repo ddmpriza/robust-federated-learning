@@ -27,8 +27,8 @@ import numpy as np
 import torch
 
 from run_experiment import CONFIG, run_training
-from src.data import load_mnist, split_iid, split_non_iid, to_tensor_dataset
-
+from src.data import DATASETS, load_dataset, split_iid, split_non_iid, to_tensor_dataset
+from src.model import MODELS
 
 METHODS = ["mean", "geometric_median", "geometric_median_weighted", "huber", "huber_unweighted"]
 SCENARIOS = ["none", "random", "largest", "smallest"]
@@ -83,11 +83,22 @@ def main():
     parser.add_argument("--seeds", type=int, default=5, help="number of seeds to run")
     parser.add_argument("--start", type=int, default=0, help="first seed offset (seed = CONFIG seed + start + k)")
     parser.add_argument("--rounds", type=int, default=50, help="training rounds per run")
+    parser.add_argument("--dataset", choices=list(DATASETS), default=CONFIG["dataset"])
+    parser.add_argument("--model", choices=list(MODELS), default=CONFIG["model"])
+    parser.add_argument("--lr", type=float, default=CONFIG["learning_rate"], help="server learning rate")
     args = parser.parse_args()
 
-    out_path = "all_results.csv" if args.start == 0 else f"all_results_from{args.start}.csv"
+    # out_path = "all_results.csv" if args.start == 0 else f"all_results_from{args.start}.csv"
+    name = "all_results"
+    if (args.dataset, args.model) != ("mnist", "mlp"):
+        name += f"_{args.dataset}_{args.model}"
+    if args.start != 0:
+        name += f"_from{args.start}"
+    out_path = f"{name}.csv"
+    print(f"dataset={args.dataset}, model={args.model}, lr={args.lr}, rounds={args.rounds}, seeds={args.seeds} -> {out_path}")
+
     base_seed = CONFIG["seed"]
-    train_dataset, test_dataset_raw = load_mnist()
+    train_dataset, test_dataset_raw = load_dataset(args.dataset)
     test_dataset = to_tensor_dataset(test_dataset_raw)
 
     rows = []
@@ -95,7 +106,8 @@ def main():
 
     for k in range(args.seeds):
         seed = base_seed + args.start + k
-        cfg = dict(CONFIG, seed=seed, num_rounds=args.rounds)
+        cfg = dict(CONFIG, seed=seed, num_rounds=args.rounds,
+                    dataset=args.dataset, model=args.model, learning_rate=args.lr)
 
         random.seed(seed)
         np.random.seed(seed)

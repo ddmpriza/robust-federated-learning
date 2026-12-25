@@ -19,8 +19,8 @@ import numpy as np
 import torch
 from torch.linalg import vector_norm
 
-from src.data import load_mnist, split_iid, split_non_iid, to_tensor_dataset
-from src.model import MNISTModel
+from src.data import load_dataset, load_mnist, split_iid, split_non_iid, to_tensor_dataset
+from src.model import MNISTModel, build_model
 from src.client import compute_client_gradient
 from src.gradient_aggregation import  gradient_mean, apply_gradient, geometric_median, huber_aggregation, huber_aggregation_paper
 from src.evaluate import evaluate
@@ -29,6 +29,8 @@ from src.evaluate import evaluate
 # Settings
 CONFIG = dict(
     seed=42,
+    dataset="mnist",                # "mnist" or "fashion_mnist"
+    model="mlp",                    # "mlp" or "cnn"
     num_clients=10,
     num_rounds=50,                  # the paper uses 200-500 iterations
     learning_rate=0.5,
@@ -97,7 +99,7 @@ def aggregate(method, gradients, client_sizes, cfg):
 
 def run_training(method, attack, cfg, client_datasets, client_sizes, test_dataset, byzantine_ids):
     torch.manual_seed(cfg["seed"])              # every run starts from the same initial model
-    model = MNISTModel()
+    model = build_model(cfg["model"])
     sizes = torch.tensor(client_sizes)
     history = []
 
@@ -170,7 +172,7 @@ def main():
     np.random.seed(cfg["seed"])        # Dirichlet split
     torch.manual_seed(cfg["seed"])     # random_split / model init
 
-    train_dataset, test_dataset_raw = load_mnist()
+    train_dataset, test_dataset_raw = load_dataset(cfg["dataset"])
 
     if cfg["data_distribution"] == "non_iid":
         subsets = split_non_iid(train_dataset, num_clients=cfg["num_clients"], alpha=cfg["dirichlet_alpha"])

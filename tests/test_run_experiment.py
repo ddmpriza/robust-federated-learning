@@ -142,3 +142,14 @@ def test_unweighted_huber_ignores_client_sizes():
     result_b, _ = aggregate("huber_unweighted", gradients, torch.tensor([1, 5, 20, 100]), {"huber_c": 1.0})
 
     assert torch.allclose(result_a, result_b)
+
+def test_coordinate_median_ignores_one_huge_outlier():
+    gradients = torch.tensor([[1.0, 1.0], [1.1, 0.9], [0.9, 1.1], [1000.0, -1000.0]])
+    result, _ = aggregate("coordinate_median", gradients, torch.ones(4), {})
+    assert torch.linalg.vector_norm(result - torch.tensor([1.0, 1.0])) < 0.5
+
+
+def test_trimmed_mean_drops_extremes():
+    gradients = torch.tensor([[0.0], [1.0], [2.0], [3.0], [100.0]])
+    result, _ = aggregate("trimmed_mean", gradients, torch.ones(5), {"num_byzantine": 1})
+    assert torch.allclose(result, torch.tensor([2.0]))
