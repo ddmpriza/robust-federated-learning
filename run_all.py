@@ -30,10 +30,12 @@ from run_experiment import CONFIG, run_training
 from src.data import DATASETS, load_dataset, split_iid, split_non_iid, to_tensor_dataset
 from src.model import MODELS
 
-METHODS = ["mean", "geometric_median", "geometric_median_weighted", "huber", "huber_unweighted"]
+METHODS = ["mean", "geometric_median", "geometric_median_weighted", "huber", "huber_unweighted",
+           "coordinate_median", "trimmed_mean"]
 SCENARIOS = ["none", "random", "largest", "smallest"]
 SHORT = {"mean": "mean", "geometric_median": "gm", "geometric_median_weighted": "gm_weighted",
-         "huber": "huber", "huber_unweighted": "huber_unw"}
+         "huber": "huber", "huber_unweighted": "huber_unw",
+         "coordinate_median": "coord_med", "trimmed_mean": "trimmed"}
 
 
 def save_csv(rows, path):
@@ -86,12 +88,15 @@ def main():
     parser.add_argument("--dataset", choices=list(DATASETS), default=CONFIG["dataset"])
     parser.add_argument("--model", choices=list(MODELS), default=CONFIG["model"])
     parser.add_argument("--lr", type=float, default=CONFIG["learning_rate"], help="server learning rate")
+    parser.add_argument("--methods", nargs="+", choices=METHODS, default=METHODS, help="run only these methods")
     args = parser.parse_args()
 
     # out_path = "all_results.csv" if args.start == 0 else f"all_results_from{args.start}.csv"
     name = "all_results"
     if (args.dataset, args.model) != ("mnist", "mlp"):
         name += f"_{args.dataset}_{args.model}"
+    if args.methods != METHODS:
+        name += "_" + "_".join(SHORT[m] for m in args.methods)
     if args.start != 0:
         name += f"_from{args.start}"
     out_path = f"{name}.csv"
@@ -102,7 +107,7 @@ def main():
     test_dataset = to_tensor_dataset(test_dataset_raw)
 
     rows = []
-    runs_per_seed = len(SCENARIOS) * len(METHODS)
+    runs_per_seed = len(SCENARIOS) * len(args.methods)
 
     for k in range(args.seeds):
         seed = base_seed + args.start + k
@@ -140,7 +145,7 @@ def main():
             byzantine_label = "-" if not byzantine_ids else ",".join(str(i + 1) for i in sorted(byzantine_ids))
             print(f"\n--- scenario {scenario}: Byzantine {byzantine_label}, {byz_share * 100:.1f}% of the samples ---")
 
-            for method in METHODS:
+            for method in args.methods:
                 run_number += 1
                 print(f"\n=== seed {seed} [{run_number}/{runs_per_seed}] {scenario} | {method} ===")
                 start = time.time()
