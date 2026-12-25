@@ -8,6 +8,16 @@ DATASETS = {
     "fashion_mnist": datasets.FashionMNIST,
 }
 
+# Mean and standard deviation of the training pixels (after scaling to [0, 1])
+NORMALIZATION = {
+    "mnist": (0.1307, 0.3081),
+    "fashion_mnist": (0.2860, 0.3530),
+}
+
+# Only the CNN uses normalized images; the MLP keeps the original [0, 1] pixels
+def get_normalization(dataset, model):
+    return NORMALIZATION[dataset] if model == "cnn" else None
+
 def load_dataset(name, data_dir="./data"):
     if name not in DATASETS:
         raise ValueError(f"Unknown dataset: {name}")
@@ -78,11 +88,14 @@ def get_label_distribution(client_dataset):
 
 # Convert (a subset of) torchvision MNIST to in-memory tensors, so the images
 # are converted only once instead of in every round
-def to_tensor_dataset(base_dataset, subset=None):
+def to_tensor_dataset(base_dataset, subset=None, normalization=None):
     if subset is None:
         idx = torch.arange(len(base_dataset))
     else:
         idx = torch.as_tensor(subset.indices, dtype=torch.long)
     x = base_dataset.data[idx].float().div(255.0).unsqueeze(1)   # [n, 1, 28, 28], same scaling as ToTensor
+    if normalization is not None:
+        mean, std = normalization
+        x = (x - mean) / std
     y = base_dataset.targets[idx].long()
     return TensorDataset(x, y)

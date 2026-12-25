@@ -27,7 +27,7 @@ import numpy as np
 import torch
 
 from run_experiment import CONFIG, run_training
-from src.data import DATASETS, load_dataset, split_iid, split_non_iid, to_tensor_dataset
+from src.data import DATASETS, get_normalization, load_dataset, split_iid, split_non_iid, to_tensor_dataset
 from src.model import MODELS
 
 METHODS = ["mean", "geometric_median", "geometric_median_weighted", "huber", "huber_unweighted",
@@ -104,7 +104,8 @@ def main():
 
     base_seed = CONFIG["seed"]
     train_dataset, test_dataset_raw = load_dataset(args.dataset)
-    test_dataset = to_tensor_dataset(test_dataset_raw)
+    normalization = get_normalization(args.dataset, args.model)
+    test_dataset = to_tensor_dataset(test_dataset_raw, normalization=normalization)
 
     rows = []
     runs_per_seed = len(SCENARIOS) * len(args.methods)
@@ -123,7 +124,7 @@ def main():
         else:
             subsets = split_iid(train_dataset, num_clients=cfg["num_clients"])
 
-        client_datasets = [to_tensor_dataset(train_dataset, s) for s in subsets]
+        client_datasets = [to_tensor_dataset(train_dataset, s, normalization) for s in subsets]
         client_sizes = [len(d) for d in client_datasets]
 
         order = sorted(range(cfg["num_clients"]), key=lambda i: client_sizes[i])   # smallest -> largest

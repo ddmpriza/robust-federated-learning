@@ -19,7 +19,7 @@ import numpy as np
 import torch
 from torch.linalg import vector_norm
 
-from src.data import load_dataset, load_mnist, split_iid, split_non_iid, to_tensor_dataset
+from src.data import get_normalization, load_dataset, split_iid, split_non_iid, to_tensor_dataset
 from src.model import MNISTModel, build_model
 from src.client import compute_client_gradient
 from src.gradient_aggregation import  gradient_mean, apply_gradient, geometric_median, huber_aggregation, huber_aggregation_paper
@@ -180,9 +180,10 @@ def main():
         subsets = split_iid(train_dataset, num_clients=cfg["num_clients"])
 
     # `to_tensor_dataset` takes the indices and creates an array of images and an array of labels
-    client_datasets = [to_tensor_dataset(train_dataset, s) for s in subsets]
+    normalization = get_normalization(cfg["dataset"], cfg["model"])
+    client_datasets = [to_tensor_dataset(train_dataset, s, normalization) for s in subsets]
     client_sizes = [len(d) for d in client_datasets]
-    test_dataset = to_tensor_dataset(test_dataset_raw)
+    test_dataset = to_tensor_dataset(test_dataset_raw, normalization=normalization)
 
     print("Client label distributions:")
     for client_id, dataset in enumerate(client_datasets):
